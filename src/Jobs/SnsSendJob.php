@@ -17,12 +17,15 @@ class SnsSendJob implements ShouldQueue
     use Queueable;
     use SerializesModels;
 
-    public function __construct(protected SubjectEnum $subject, protected array $message)
-    {
+    public function __construct(
+        protected SubjectEnum $subject,
+        protected array $message,
+        protected ?string $topicArn = null,
+    ) {
     }
 
     public function handle(MessageClientInterface $messageClient)
     {
-        $messageClient->publish($this->subject, $this->message);
+        $messageClient->publish($this->subject, $this->message, $this->topicArn);
     }
 }

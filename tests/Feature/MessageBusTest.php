@@ -12,11 +12,13 @@ use Ramsey\Uuid\Uuid;
 use Symfony\Component\Finder\SplFileInfo;
 use WinLocal\MessageBus\Contracts\ExecutorResolverInterface;
 use WinLocal\MessageBus\Contracts\MessageClientInterface;
+use WinLocal\MessageBus\Enums\AccountsSubject;
 use WinLocal\MessageBus\Enums\AWSSubject;
 use WinLocal\MessageBus\Enums\SharetagSubject;
 use WinLocal\MessageBus\Enums\WinlocalSubject;
 use WinLocal\MessageBus\Exceptions\ExecutorValidatorException;
 use WinLocal\MessageBus\Exceptions\SqsJobInterfaceNotImplementedException;
+use WinLocal\MessageBus\Jobs\SnsSendJob;
 use WinLocal\MessageBus\Jobs\SqsGetJob;
 use WinLocal\MessageBus\Providers\ExecutorResolver;
 use WinLocal\MessageBus\Tests\Data\Handlers\RekognitionFaceDetection;
@@ -116,6 +118,34 @@ class MessageBusTest extends TestCase
 
         $this->assertSame(AWSSubject::LambdaRekognitionFaceDetection, RekognitionFaceDetection::$handledSubject);
         $this->assertSame($payload, RekognitionFaceDetection::$handledPayload);
+    }
+
+    public function testPublishTargetsTheGivenTopic(): void
+    {
+        config(['queue.connections.sqs-sns.topic' => 'arn:aws:sns:us-east-2:1:default']);
+        $history = $this->mockAws(1);
+
+        $job = new SnsSendJob(
+            AccountsSubject::UserUpdated,
+            ['subject_id' => '15'],
+            'arn:aws:sns:us-east-2:1:identity-events',
+        );
+        $job->handle(resolve(MessageClientInterface::class));
+
+        $data = $history->getLastCommand()->toArray();
+        $this->assertSame('arn:aws:sns:us-east-2:1:identity-events', $data['TopicArn']);
+        $this->assertSame(AccountsSubject::UserUpdated->value, $data['Subject']);
+        $this->assertSame('15', json_decode($data['Message'])->subject_id);
+    }
+
+    public function testPublishWithoutATopicFails(): void
+    {
+        config(['queue.connections.sqs-sns.topic' => null]);
+        $this->mockAws(1);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        resolve(MessageClientInterface::class)->publish(AccountsSubject::UserDeleted, ['subject_id' => '1']);
     }
 
     public function testInterfaceNotImplementedError()

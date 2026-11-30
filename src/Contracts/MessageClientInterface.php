@@ -4,5 +4,5 @@ namespace WinLocal\MessageBus\Contracts;
 
 interface MessageClientInterface
 {
-    public function publish(SubjectEnum $subject, array $message): void;
+    public function publish(SubjectEnum $subject, array $message, ?string $topicArn = null): void;
 }

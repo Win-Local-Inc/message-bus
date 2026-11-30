@@ -16,10 +16,16 @@ class MessageClient implements MessageClientInterface
         $this->sns = new SnsClient($this->config);
     }
 
-    public function publish(SubjectEnum $subject, array $message): void
+    public function publish(SubjectEnum $subject, array $message, ?string $topicArn = null): void
     {
+        $topic = $topicArn ?? ($this->config['topic'] ?? null);
+
+        if (! is_string($topic) || $topic === '') {
+            throw new \InvalidArgumentException('SNS topic ARN is not configured.');
+        }
+
         $this->sns->publish([
-            'TopicArn' => $this->config['topic'],
+            'TopicArn' => $topic,
             'Message' => json_encode($message),
             'Subject' => $subject->value,
         ]);

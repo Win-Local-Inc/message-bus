@@ -53,6 +53,19 @@ class MessageBusServiceProvider extends ServiceProvider
                     'L5MOD/'.\Aws\Laravel\AwsServiceProvider::VERSION,
                 ],
             ], config('queue.connections.sqs-sns', [])),
+            'queue.connections.sqs-sns-identity' => array_merge([
+                'driver' => 'sqs-sns',
+                'key' => env('AWS_SQS_ACCESS_KEY_ID'),
+                'secret' => env('AWS_SQS_SECRET_ACCESS_KEY'),
+                'queue' => env('AWS_SQS_IDENTITY_QUEUE', 'your-queue-url'),
+                'region' => env('AWS_SQS_REGION', 'us-east-2'),
+                'topic' => env('AWS_SNS_IDENTITY_EVENTS_TOPIC'),
+                'routes' => self::identityRoutes(),
+                'version' => 'latest',
+                'ua_append' => [
+                    'L5MOD/'.\Aws\Laravel\AwsServiceProvider::VERSION,
+                ],
+            ], config('queue.connections.sqs-sns-identity', [])),
         ]);
 
         $this->mergeConfigFrom(__DIR__.'/../config/messagebus.php', 'messagebus');
@@ -61,5 +74,24 @@ class MessageBusServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../config/messagebus.php' => $configPath,
         ], 'config');
+    }
+
+    /**
+     * Topics the identity worker accepts. Empty ARNs are omitted so an
+     * unconfigured app does not register a blank route.
+     *
+     * @return array<string, string>
+     */
+    private static function identityRoutes(): array
+    {
+        $routes = [];
+
+        foreach ([env('AWS_SNS_IDENTITY_COMMANDS_TOPIC'), env('AWS_SNS_IDENTITY_EVENTS_TOPIC')] as $topic) {
+            if (is_string($topic) && $topic !== '') {
+                $routes[$topic] = 'WinLocal\\MessageBus\\Jobs\\SqsGetJob';
+            }
+        }
+
+        return $routes;
     }
 }

@@ -31,7 +31,7 @@ class SqsGetJob implements ShouldQueue
     public function handle(ExecutorResolverInterface $resolver)
     {
         if (null === ($subject = SubjectResolver::tryFrom($this->subject, $this->payload))) {
-            return Log::error('SqsGetJob subject not in enums : '.implode(', ', SubjectResolver::enumClasses()).'::'.$this->subject, ['payload' => $this->payload]);
+            return Log::error('SqsGetJob subject not in enums : '.implode(', ', SubjectResolver::enumClasses()).'::'.$this->subject);
         }
 
         $this->validators($resolver, $subject);
