@@ -11,4 +11,6 @@ enum AccountsSubject: string implements SubjectEnum
     case UserUpdated = 'accounts.user.updated';
 
     case UserDeleted = 'accounts.user.deleted';
+
+    case ApplicationRoleUpdated = 'accounts.application_role.updated';
 }
